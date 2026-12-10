@@ -1,36 +1,36 @@
-# 🕷️ SPIDER PROJECT
+# 🕷️ SPIDER PROJECT 2.0
+### Advanced Desktop System Security Dashboard
 
-### Advanced Desktop Security Dashboard
+SPIDER PROJECT is a modern Windows desktop application built with **Python** and **PySide6**, featuring a futuristic black-and-red interface.
 
-A modern desktop security dashboard built with **Python and PySide6**, featuring a futuristic red-and-black interface.
-
-SPIDER PROJECT is designed to provide a visual control center for system monitoring, Microsoft Defender status, folder scanning, and developer project showcases.
-
----
+It provides a central dashboard for system monitoring, Windows Defender status, firewall information, folder inspection, and activity logging.
 
 ## ✨ Features
 
 - 🕷️ Animated Spider Interface
-- 🔴 Modern Red & Black UI
-- 📊 CPU, RAM and Disk Monitoring
-- 🛡️ Microsoft Defender Status Checker
-- 🔄 Microsoft Defender Update
-- 📁 Folder Scanner
+- 🔴 Modern Black & Red Dashboard
+- 🚀 Animated Startup Screen
+- 📊 Live CPU, RAM, and Disk Monitoring
+- 🛡️ Microsoft Defender Status
+- 🔄 Defender Security Intelligence Update
+- 🔍 Quick Scan and Full Scan (with user confirmation)
+- 🧱 Windows Firewall Profile Status
+- 📁 Folder Inspection
 - 🔐 SHA-256 File Hash Calculation
-- 🖥️ Windows Security Launcher
-- 🌐 Developer Showcase / GitHub Page
-- 🎨 Animated Dashboard Effects
+- 📋 Security Threat History
+- 📝 Activity Log
+- ⚙️ Settings and Dashboard Navigation
+- 🖥️ Windows System Tray Integration
+- 🔗 Windows Security Launcher
 
 ## 🖥️ Requirements
-
-Before installing, make sure you have:
 
 - Windows 10 or Windows 11
 - Python 3.10 or newer
 - pip
 - Internet connection for installing dependencies
 
-## 📥 Installation Guide
+## 📥 Installation
 
 ### 1. Download the project
 
@@ -40,7 +40,7 @@ Clone the repository:
 git clone https://github.com/myheartgotblacked-lgtm/spider-project.git
 ```
 
-Or download the ZIP file from GitHub and extract it.
+Or download the ZIP archive and extract it.
 
 ### 2. Open the project folder
 
@@ -54,21 +54,17 @@ cd spider-project
 python -m pip install -r requirements.txt
 ```
 
-If you don't have a requirements.txt file, install the main dependencies:
-
-```bash
-python -m pip install PySide6 psutil
-```
-
-### 4. Run SPIDER PROJECT
+### 4. Run the application
 
 ```bash
 python main.py
 ```
 
-The application should now launch.
+On Windows, you can also use:
 
----
+```text
+Run_SPIDER_PROJECT.bat
+```
 
 ## 📂 Project Structure
 
@@ -77,86 +73,98 @@ spider-project/
 │
 ├── main.py
 ├── requirements.txt
+├── README.md
 │
 ├── core/
 │   ├── __init__.py
 │   ├── security.py
 │   ├── scanner.py
-│   └── system_monitor.py
+│   ├── system_monitor.py
+│   └── logger.py
 │
 ├── ui/
 │   ├── __init__.py
 │   ├── dashboard.py
 │   ├── spider.py
+│   ├── splash.py
 │   └── promo.py
 │
 └── assets/
+    └── spider.png
 ```
 
-## ⚙️ Main Modules
+*Some optional files may not be present in every distribution.*
 
-| Module | Description |
+## 🧩 Dashboard Sections
+
+| Section | Description |
 |---|---|
-| dashboard.py | Main application interface |
-| spider.py | Animated spider graphics |
-| promo.py | Developer showcase |
-| security.py | Windows Defender integration |
-| scanner.py | Folder scanning and SHA-256 |
-| system_monitor.py | System performance monitoring |
+| Overview | Main dashboard and system summary |
+| Defender Control | Defender status, updates, and scan requests |
+| File Inspector | Folder inspection and SHA-256 hashes |
+| System Monitor | CPU, RAM, and disk information |
+| Activity Log | Application activity records |
+| Settings | Application settings |
 
-## 🔒 Security Information
+## 🔒 Security & Privacy
 
-SPIDER PROJECT uses Windows Defender integration for status checks and update requests.
+SPIDER PROJECT is designed to work alongside Windows security features.
 
-- Defender settings are not disabled or bypassed.
-- Folder scanning calculates SHA-256 hashes.
-- The scanner does not delete files.
-- Security updates are requested with user confirmation.
+- It does not disable or destroy Microsoft Defender.
+- It does not bypass Windows security protections.
+- File inspection calculates SHA-256 hashes.
+- The scanner does not automatically delete files.
+- Security operations require user confirmation.
+- Some Windows security information may require appropriate permissions.
 
-Run with appropriate Windows permissions when required.
+SPIDER PROJECT is a system dashboard and inspection utility, not a replacement for professional antivirus software.
 
 ## 🛠️ Troubleshooting
 
-**Problem: ModuleNotFoundError**
+### ModuleNotFoundError
 
-Install dependencies again:
+Install the dependencies again:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-**Problem: Python is not recognized**
+### Python is not recognized
 
-Install Python and enable the "Add Python to PATH" option.
+Install Python and enable **Add Python to PATH** during installation.
 
-**Problem: Defender status cannot be read**
+### Defender information is unavailable
 
-Check that Microsoft Defender is available and Windows Security is functioning correctly.
+Make sure Microsoft Defender and Windows Security are available and functioning correctly.
 
-**Problem: Application does not launch**
+### Application does not launch
 
-Run:
+Run the application from CMD:
 
 ```bash
 python main.py
 ```
 
-Then check the error displayed in CMD.
+Check the displayed traceback for the exact error.
+
+### Missing project files
+
+Make sure the downloaded archive was fully extracted and that `main.py`, `core/`, and `ui/` are in the correct locations.
 
 ## 👨‍💻 Developer
 
 **ARIAN — ArianIsHere**
 
-GitHub Profile:
+GitHub: https://github.com/myheartgotblacked-lgtm
 
-https://github.com/myheartgotblacked-lgtm
+Repository: https://github.com/myheartgotblacked-lgtm/spider-project
 
-## ⭐ Support the Project
+## ⭐ Support
 
-If you like SPIDER PROJECT, visit the GitHub repository, explore the source code, and consider giving it a star.
+If you like SPIDER PROJECT, consider starring the repository and sharing your feedback.
 
 ---
 
-**SPIDER PROJECT — YOUR DIGITAL SYSTEM GUARDIAN.**
+**SPIDER PROJECT 2.0 — YOUR DIGITAL SYSTEM GUARDIAN.**
 
-*Developed with Python & PySide6.*
+Developed with Python & PySide6.
