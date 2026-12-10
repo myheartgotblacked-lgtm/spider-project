@@ -1,27 +1,37 @@
-# 🕷️ SPIDER PROJECT 2.0
+# 🕷️ SPIDER PROJECT 3.1.1
 ### Advanced Desktop System Security Dashboard
 
-SPIDER PROJECT is a modern Windows desktop application built with **Python** and **PySide6**, featuring a futuristic black-and-red interface.
+**SPIDER PROJECT** is a modern Windows desktop system monitoring and security dashboard built with **Python** and **PySide6**.
 
-It provides a central dashboard for system monitoring, Windows Defender status, firewall information, folder inspection, and activity logging.
+Featuring a futuristic black-and-red interface, animated visual effects, system monitoring tools, and Windows security information, SPIDER PROJECT brings essential system utilities together in one desktop application.
 
 ## ✨ Features
 
+### 🎨 Interface & Experience
 - 🕷️ Animated Spider Interface
-- 🔴 Modern Black & Red Dashboard
+- 🔴 Modern Black & Red Cyber Dashboard
+- 🌌 Animated Background with Particles and Grid Effects
 - 🚀 Animated Startup Screen
-- 📊 Live CPU, RAM, and Disk Monitoring
-- 🛡️ Microsoft Defender Status
-- 🔄 Defender Security Intelligence Update
-- 🔍 Quick Scan and Full Scan (with user confirmation)
-- 🧱 Windows Firewall Profile Status
-- 📁 Folder Inspection
-- 🔐 SHA-256 File Hash Calculation
-- 📋 Security Threat History
-- 📝 Activity Log
-- ⚙️ Settings and Dashboard Navigation
+- 🕒 Live Dashboard Clock
 - 🖥️ Windows System Tray Integration
-- 🔗 Windows Security Launcher
+- 📑 Dashboard Navigation
+- 📢 Updates and Changelog Section
+
+### 🛡️ Security Tools
+- Microsoft Defender Status
+- Defender Security Intelligence Update
+- Quick Scan and Full Scan with User Confirmation
+- Windows Firewall Profile Status
+- Security Threat History
+- Windows Security Launcher
+
+### 📊 System Tools
+- Live CPU Monitoring
+- RAM Usage Monitoring
+- Disk Usage Monitoring
+- Folder Inspection
+- SHA-256 File Hash Calculation
+- Application Activity Log
 
 ## 🖥️ Requirements
 
@@ -60,7 +70,7 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-On Windows, you can also use:
+You can also use the Windows launcher if included:
 
 ```text
 Run_SPIDER_PROJECT.bat
@@ -80,7 +90,9 @@ spider-project/
 │   ├── security.py
 │   ├── scanner.py
 │   ├── system_monitor.py
-│   └── logger.py
+│   ├── logger.py
+│   ├── version.py
+│   └── defender_bridge.py
 │
 ├── ui/
 │   ├── __init__.py
@@ -93,7 +105,7 @@ spider-project/
     └── spider.png
 ```
 
-*Some optional files may not be present in every distribution.*
+*The exact files may vary between releases.*
 
 ## 🧩 Dashboard Sections
 
@@ -104,7 +116,28 @@ spider-project/
 | File Inspector | Folder inspection and SHA-256 hashes |
 | System Monitor | CPU, RAM, and disk information |
 | Activity Log | Application activity records |
+| Updates | Version information and changelog |
 | Settings | Application settings |
+
+## 🔄 Version History
+
+### Version 3.1.1
+- Improved Qt painting stability.
+- Removed problematic widget-level graphics effects.
+- Updated startup and dialog fade animations.
+- Simplified dashboard page transitions.
+- Improved compatibility of custom-painted widgets.
+
+### Version 3.1.0
+- Added Updates and Changelog section.
+- Added version information.
+- Improved dashboard presentation.
+
+### Version 2.0
+- Introduced the main security dashboard.
+- Added system monitoring.
+- Added Defender status and scan controls.
+- Added folder inspection and activity logging.
 
 ## 🔒 Security & Privacy
 
@@ -123,7 +156,7 @@ SPIDER PROJECT is a system dashboard and inspection utility, not a replacement f
 
 ### ModuleNotFoundError
 
-Install the dependencies again:
+Install dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -149,7 +182,7 @@ Check the displayed traceback for the exact error.
 
 ### Missing project files
 
-Make sure the downloaded archive was fully extracted and that `main.py`, `core/`, and `ui/` are in the correct locations.
+Make sure the archive is fully extracted and that `main.py`, `core/`, and `ui/` are in the correct locations.
 
 ## 👨‍💻 Developer
 
@@ -165,6 +198,6 @@ If you like SPIDER PROJECT, consider starring the repository and sharing your fe
 
 ---
 
-**SPIDER PROJECT 2.0 — YOUR DIGITAL SYSTEM GUARDIAN.**
+**SPIDER PROJECT 3.1.1 — YOUR DIGITAL SYSTEM GUARDIAN.**
 
 Developed with Python & PySide6.
