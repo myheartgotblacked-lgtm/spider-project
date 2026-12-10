@@ -1,675 +1,802 @@
 
-from PySide6.QtWidgets import (
-    QWidget, QLabel, QPushButton,
-    QVBoxLayout, QHBoxLayout,
-    QGridLayout, QMessageBox,
-    QFileDialog, QFrame, QProgressBar,
-    QTextEdit, QGraphicsOpacityEffect
-)
+import os
+import sys
+import traceback
 
-from PySide6.QtCore import (
-    Qt, QTimer, QPropertyAnimation,
-    QEasingCurve
+from PySide6.QtWidgets import (
+    QWidget, QMainWindow, QApplication,
+    QLabel, QPushButton, QVBoxLayout, QHBoxLayout,
+    QGridLayout, QFrame, QScrollArea, QFileDialog,
+    QMessageBox, QSizePolicy, QGraphicsOpacityEffect
 )
+from PySide6.QtCore import (
+    Qt, QTimer, QPropertyAnimation, QEasingCurve, QEvent
+)
+from PySide6.QtGui import QFont, QColor
+
+import psutil
 
 from core.security import (
     check_antivirus,
     update_defender,
     open_windows_security
 )
-
 from core.scanner import scan_folder
 from core.system_monitor import get_system_status
-from ui.spider import Spider
-from ui.promo import PromoPage
+
+try:
+    from ui.spider import Spider
+except ImportError:
+    Spider = None
+
+try:
+    from ui.promo import PromoPage
+except ImportError:
+    PromoPage = None
 
 
-class SpiderDashboard(QWidget):
+class SpiderDashboard(QMainWindow):
 
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("SPIDER PROJECT | SECURITY CENTER")
-        self.resize(1200, 800)
-        self.setMinimumSize(950, 650)
+        self.setWindowTitle("SPIDER PROJECT")
+        self.setMinimumSize(1000, 680)
+        self.resize(1250, 800)
 
         self.setStyleSheet("""
-            QWidget {
+            QMainWindow {
                 background-color: #08090d;
+            }
+
+            QWidget {
                 color: #eeeeee;
                 font-family: Segoe UI;
                 font-size: 13px;
             }
 
             QFrame#Sidebar {
-                background-color: #101117;
-                border: 1px solid #252630;
-                border-radius: 14px;
+                background-color: #0e1017;
+                border-right: 1px solid #25202a;
             }
 
             QFrame#Panel {
-                background-color: #111219;
-                border: 1px solid #48202a;
-                border-radius: 16px;
-            }
-
-            QFrame#MetricCard {
-                background-color: #15161e;
-                border: 1px solid #34202a;
+                background-color: #11131b;
+                border: 1px solid #29232e;
                 border-radius: 14px;
             }
 
-            QLabel#MainTitle {
+            QLabel#Title {
                 color: #ff303d;
-                font-size: 27px;
-                font-weight: bold;
-                letter-spacing: 2px;
-            }
-
-            QLabel#Subtitle {
-                color: #777987;
-                font-size: 10px;
-                letter-spacing: 3px;
-            }
-
-            QLabel#SectionTitle {
-                color: #ffffff;
-                font-size: 16px;
-                font-weight: bold;
-            }
-
-            QLabel#MetricValue {
-                color: #ff3948;
                 font-size: 25px;
                 font-weight: bold;
             }
 
-            QLabel#Muted {
-                color: #858796;
-                font-size: 11px;
+            QLabel#Subtitle {
+                color: #888b98;
+                font-size: 12px;
             }
 
-            QPushButton {
-                background-color: #191a23;
-                color: #dedee5;
-                border: 1px solid #30313d;
-                border-radius: 9px;
-                padding: 12px;
-                text-align: left;
-                font-size: 12px;
+            QLabel#MetricValue {
+                color: #ff3948;
+                font-size: 27px;
                 font-weight: bold;
             }
 
-            QPushButton:hover {
-                background-color: #35151c;
-                border: 1px solid #ff3545;
-                color: white;
+            QLabel#MetricTitle {
+                color: #a7a9b5;
+                font-size: 12px;
             }
 
-            QPushButton#PrimaryButton {
-                background-color: #b51224;
-                border: 1px solid #ff3545;
-                color: white;
-            }
-
-            QPushButton#PrimaryButton:hover {
-                background-color: #ed1c32;
-            }
-
-            QProgressBar {
-                background-color: #252630;
-                border: none;
-                border-radius: 5px;
-                height: 9px;
-                text-align: center;
-            }
-
-            QProgressBar::chunk {
-                background-color: #ed293b;
-                border-radius: 5px;
-            }
-
-            QTextEdit {
-                background-color: #0c0d12;
-                color: #c9cbd5;
-                border: 1px solid #292b36;
+            QPushButton {
+                background-color: #191b25;
+                color: #eeeeee;
+                border: 1px solid #302c38;
                 border-radius: 9px;
-                padding: 9px;
-                font-family: Consolas;
-                font-size: 11px;
+                padding: 11px;
+                text-align: left;
+            }
+
+            QPushButton:hover {
+                background-color: #29202a;
+                border: 1px solid #ff303d;
+            }
+
+            QPushButton#Primary {
+                background-color: #c91e31;
+                border: none;
+                color: white;
+                font-weight: bold;
+            }
+
+            QPushButton#Primary:hover {
+                background-color: #f02d42;
+            }
+
+            QPushButton#SidebarButton {
+                background-color: transparent;
+                border: none;
+                padding: 13px;
+                text-align: left;
+            }
+
+            QPushButton#SidebarButton:hover {
+                background-color: #21151c;
+                border-left: 3px solid #ff303d;
+            }
+
+            QScrollArea {
+                border: none;
+                background: transparent;
+            }
+
+            QScrollBar:vertical {
+                background: #101119;
+                width: 7px;
+                border-radius: 3px;
+            }
+
+            QScrollBar::handle:vertical {
+                background: #8d2634;
+                border-radius: 3px;
+            }
+
+            QScrollBar::handle:vertical:hover {
+                background: #ff303d;
             }
         """)
 
-        self.main_layout = QHBoxLayout(self)
-        self.main_layout.setContentsMargins(15, 15, 15, 15)
-        self.main_layout.setSpacing(14)
+        self.create_interface()
+        self.start_monitoring()
+        self.log("SPIDER PROJECT started successfully.")
 
-        self.create_sidebar()
-        self.create_dashboard()
+    # ---------------------------------
+    # Main interface
+    # ---------------------------------
 
-        self.log("SPIDER PROJECT initialized.")
-        self.log("Security dashboard ready.")
+    def create_interface(self):
 
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.monitor)
-        self.timer.start(4000)
+        central = QWidget()
+        self.setCentralWidget(central)
 
-    # =====================================
-    # SIDEBAR
-    # =====================================
+        main_layout = QHBoxLayout(central)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
 
-    def create_sidebar(self):
+        self.create_sidebar(main_layout)
+
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(25, 20, 25, 20)
+        content_layout.setSpacing(18)
+
+        self.create_header(content_layout)
+        self.create_spider_panel(content_layout)
+        self.create_metrics(content_layout)
+        self.create_actions(content_layout)
+        self.create_activity_panel(content_layout)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(content)
+
+        main_layout.addWidget(scroll, 1)
+
+    # ---------------------------------
+    # Sidebar
+    # ---------------------------------
+
+    def create_sidebar(self, parent_layout):
 
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
         sidebar.setFixedWidth(220)
 
         layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(14, 20, 14, 20)
+        layout.setContentsMargins(15, 25, 15, 20)
         layout.setSpacing(12)
 
         logo = QLabel("SPIDER")
-        logo.setAlignment(Qt.AlignCenter)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         logo.setStyleSheet("""
-            color: #ff3545;
-            font-size: 25px;
+            color: #ff303d;
+            font-size: 26px;
             font-weight: bold;
-            letter-spacing: 4px;
+            letter-spacing: 3px;
         """)
 
-        logo_sub = QLabel("SECURITY SYSTEM")
-        logo_sub.setAlignment(Qt.AlignCenter)
-        logo_sub.setStyleSheet("color:#777987;font-size:9px;")
+        subtitle = QLabel("PROJECT CONTROL")
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        subtitle.setStyleSheet("color: #777; font-size: 10px;")
 
         layout.addWidget(logo)
-        layout.addWidget(logo_sub)
-        layout.addSpacing(25)
+        layout.addWidget(subtitle)
+        layout.addSpacing(30)
 
         self.add_sidebar_button(
-            layout, "⌂   DASHBOARD"
+            layout, "⌂   DASHBOARD",
+            lambda: self.log("Dashboard selected.")
         )
 
         self.add_sidebar_button(
-            layout, "✦   MY PROJECTS", self.show_promo
+            layout, "◉   SECURITY",
+            self.check_security
         )
 
         self.add_sidebar_button(
-            layout, "◈   SYSTEM MONITOR", self.monitor
+            layout, "⌕   FILE SCANNER",
+            self.scan
         )
 
         self.add_sidebar_button(
-            layout, "⌕   ANTIVIRUS", self.check_security
+            layout, "▣   SYSTEM STATUS",
+            self.monitor
         )
 
         self.add_sidebar_button(
-            layout, "⟳   UPDATE DEFENDER", self.update_security
-        )
-
-        self.add_sidebar_button(
-            layout, "▣   FOLDER SCANNER", self.scan
-        )
-
-        self.add_sidebar_button(
-            layout, "⚙   WINDOWS SECURITY", self.open_security
+            layout, "✦   MY PROJECTS",
+            self.show_promo
         )
 
         layout.addStretch()
 
-        version = QLabel("SPIDER PROJECT\nVERSION 2.0")
-        version.setAlignment(Qt.AlignCenter)
-        version.setStyleSheet("color:#555866;font-size:10px;")
+        version = QLabel("SPIDER PROJECT\nVersion 1.0")
+        version.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        version.setStyleSheet("color: #666; font-size: 10px;")
 
         layout.addWidget(version)
 
-        self.main_layout.addWidget(sidebar)
+        parent_layout.addWidget(sidebar)
 
-    def add_sidebar_button(self, layout, text, function=None):
+    def add_sidebar_button(self, layout, title, callback):
 
-        button = QPushButton(text)
-        button.setMinimumHeight(43)
-
-        if function:
-            button.clicked.connect(function)
+        button = QPushButton(title)
+        button.setObjectName("SidebarButton")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.clicked.connect(callback)
 
         layout.addWidget(button)
 
-    # =====================================
-    # MAIN DASHBOARD
-    # =====================================
+    # ---------------------------------
+    # Header
+    # ---------------------------------
 
-    def create_dashboard(self):
-
-        content = QWidget()
-
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(5, 5, 5, 5)
-        layout.setSpacing(14)
+    def create_header(self, layout):
 
         header = QHBoxLayout()
+
         title_box = QVBoxLayout()
 
-        title = QLabel("SPIDER PROJECT")
-        title.setObjectName("MainTitle")
+        title = QLabel("SPIDER DASHBOARD")
+        title.setObjectName("Title")
 
-        subtitle = QLabel("YOUR DIGITAL SYSTEM GUARDIAN")
+        subtitle = QLabel(
+            "Security monitoring and system management"
+        )
         subtitle.setObjectName("Subtitle")
 
         title_box.addWidget(title)
         title_box.addWidget(subtitle)
 
-        self.connection_label = QLabel("● SYSTEM ONLINE")
-        self.connection_label.setStyleSheet(
-            "color:#35d68a;font-weight:bold;"
-        )
-
         header.addLayout(title_box)
         header.addStretch()
-        header.addWidget(self.connection_label)
+
+        self.status_label = QLabel("● SYSTEM ONLINE")
+        self.status_label.setStyleSheet("""
+            color: #43df8b;
+            background: #11251c;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        """)
+
+        header.addWidget(self.status_label)
 
         layout.addLayout(header)
 
-        # Spider panel
+    # ---------------------------------
+    # Spider panel
+    # ---------------------------------
 
-        spider_panel = QFrame()
-        spider_panel.setObjectName("Panel")
+    def create_spider_panel(self, layout):
 
-        spider_layout = QHBoxLayout(spider_panel)
-        spider_layout.setContentsMargins(20, 12, 20, 12)
+        panel = QFrame()
+        panel.setObjectName("Panel")
+        panel.setMinimumHeight(230)
 
-        self.spider = Spider()
-        self.spider.setMinimumSize(150, 150)
-        self.spider.setMaximumWidth(210)
+        panel_layout = QHBoxLayout(panel)
+        panel_layout.setContentsMargins(25, 20, 25, 20)
 
-        spider_text = QVBoxLayout()
+        text_layout = QVBoxLayout()
 
-        welcome = QLabel("SPIDER SECURITY CORE")
-        welcome.setObjectName("SectionTitle")
+        title = QLabel("THE SPIDER IS WATCHING")
+        title.setStyleSheet("""
+            color: #ff3948;
+            font-size: 20px;
+            font-weight: bold;
+        """)
 
         description = QLabel(
-            "Monitoring your system.\n"
-            "Checking security status and system activity."
+            "SPIDER PROJECT security control center.\n"
+            "Monitor your computer and inspect selected files."
         )
-        description.setObjectName("Muted")
+        description.setStyleSheet(
+            "color: #a1a1ad; line-height: 1.5;"
+        )
         description.setWordWrap(True)
 
-        self.status = QLabel("SYSTEM STATUS: WAITING")
-        self.status.setWordWrap(True)
-        self.status.setStyleSheet(
-            "color:#ff4655;font-weight:bold;font-size:13px;"
+        self.spider_status = QLabel("● READY")
+        self.spider_status.setStyleSheet(
+            "color: #43df8b; font-weight: bold;"
         )
 
-        spider_text.addWidget(welcome)
-        spider_text.addSpacing(8)
-        spider_text.addWidget(description)
-        spider_text.addSpacing(15)
-        spider_text.addWidget(self.status)
-        spider_text.addStretch()
+        text_layout.addWidget(title)
+        text_layout.addWidget(description)
+        text_layout.addSpacing(12)
+        text_layout.addWidget(self.spider_status)
+        text_layout.addStretch()
 
-        spider_layout.addWidget(self.spider)
-        spider_layout.addLayout(spider_text, 1)
+        panel_layout.addLayout(text_layout, 2)
 
-        layout.addWidget(spider_panel)
+        if Spider is not None:
+            try:
+                self.spider_widget = Spider()
+                self.spider_widget.setMinimumSize(220, 180)
+                panel_layout.addWidget(
+                    self.spider_widget, 1,
+                    Qt.AlignmentFlag.AlignCenter
+                )
+            except Exception:
+                panel_layout.addWidget(
+                    self.create_spider_fallback(), 1
+                )
+        else:
+            panel_layout.addWidget(
+                self.create_spider_fallback(), 1
+            )
 
-        # Metrics
+        layout.addWidget(panel)
 
-        metrics_title = QLabel("SYSTEM PERFORMANCE")
-        metrics_title.setObjectName("SectionTitle")
+    def create_spider_fallback(self):
 
-        layout.addWidget(metrics_title)
+        label = QLabel("🕷")
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        label.setStyleSheet("""
+            color: #ff303d;
+            font-size: 90px;
+        """)
+        return label
 
-        metrics = QGridLayout()
-        metrics.setSpacing(12)
+    # ---------------------------------
+    # System metrics
+    # ---------------------------------
 
-        self.cpu_value, self.cpu_bar = self.create_metric("CPU USAGE")
-        self.ram_value, self.ram_bar = self.create_metric("RAM USAGE")
-        self.disk_value, self.disk_bar = self.create_metric("DISK USAGE")
+    def create_metrics(self, layout):
 
-        metrics.addWidget(self.metric_cpu, 0, 0)
-        metrics.addWidget(self.metric_ram, 0, 1)
-        metrics.addWidget(self.metric_disk, 0, 2)
+        grid = QGridLayout()
+        grid.setSpacing(15)
 
-        layout.addLayout(metrics)
-
-        # Actions
-
-        actions_title = QLabel("SECURITY OPERATIONS")
-        actions_title.setObjectName("SectionTitle")
-
-        layout.addWidget(actions_title)
-
-        actions = QGridLayout()
-        actions.setSpacing(10)
-
-        self.add_action(
-            actions, "CHECK ANTIVIRUS",
-            self.check_security, 0, 0, True
+        self.metric_cpu = self.create_metric(
+            "CPU USAGE", "--"
         )
 
-        self.add_action(
-            actions, "UPDATE DEFENDER",
-            self.update_security, 0, 1
+        self.metric_ram = self.create_metric(
+            "RAM USAGE", "--"
         )
 
-        self.add_action(
-            actions, "SCAN FOLDER",
-            self.scan, 1, 0
+        self.metric_disk = self.create_metric(
+            "DISK USAGE", "--"
         )
 
-        self.add_action(
-            actions, "OPEN WINDOWS SECURITY",
-            self.open_security, 1, 1
-        )
+        grid.addWidget(self.metric_cpu, 0, 0)
+        grid.addWidget(self.metric_ram, 0, 1)
+        grid.addWidget(self.metric_disk, 0, 2)
 
-        layout.addLayout(actions)
+        layout.addLayout(grid)
 
-        # Activity log
+    def create_metric(self, title, value):
 
-        log_title = QLabel("SPIDER ACTIVITY LOG")
-        log_title.setObjectName("SectionTitle")
+        panel = QFrame()
+        panel.setObjectName("Panel")
+        panel.setMinimumHeight(110)
 
-        layout.addWidget(log_title)
+        box = QVBoxLayout(panel)
+        box.setContentsMargins(18, 15, 18, 15)
 
-        self.activity_log = QTextEdit()
-        self.activity_log.setReadOnly(True)
-        self.activity_log.setMinimumHeight(110)
-        self.activity_log.setMaximumHeight(150)
+        title_label = QLabel(title)
+        title_label.setObjectName("MetricTitle")
 
-        layout.addWidget(self.activity_log)
-        layout.addStretch()
+        value_label = QLabel(value)
+        value_label.setObjectName("MetricValue")
 
-        self.main_layout.addWidget(content, 1)
+        box.addWidget(title_label)
+        box.addWidget(value_label)
+        box.addStretch()
 
-        # Entrance animation
+        return panel
 
-        self.opacity_effect = QGraphicsOpacityEffect(content)
-        content.setGraphicsEffect(self.opacity_effect)
+    # ---------------------------------
+    # Action buttons
+    # ---------------------------------
 
-        self.fade_animation = QPropertyAnimation(
-            self.opacity_effect, b"opacity", self
-        )
+    def create_actions(self, layout):
 
-        self.fade_animation.setDuration(700)
-        self.fade_animation.setStartValue(0.0)
-        self.fade_animation.setEndValue(1.0)
-        self.fade_animation.setEasingCurve(
-            QEasingCurve.OutCubic
-        )
-
-        self.fade_animation.start()
-
-    # =====================================
-    # METRIC CARDS
-    # =====================================
-
-    def create_metric(self, name):
-
-        card = QFrame()
-        card.setObjectName("MetricCard")
-
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(14, 13, 14, 13)
-
-        title = QLabel(name)
-        title.setObjectName("Muted")
-
-        value = QLabel("--%")
-        value.setObjectName("MetricValue")
-
-        bar = QProgressBar()
-        bar.setRange(0, 100)
-        bar.setValue(0)
-        bar.setTextVisible(False)
+        title = QLabel("SECURITY OPERATIONS")
+        title.setStyleSheet("""
+            color: #eeeeee;
+            font-size: 16px;
+            font-weight: bold;
+        """)
 
         layout.addWidget(title)
-        layout.addWidget(value)
-        layout.addWidget(bar)
 
-        if name == "CPU USAGE":
-            self.metric_cpu = card
-        elif name == "RAM USAGE":
-            self.metric_ram = card
-        else:
-            self.metric_disk = card
+        grid = QGridLayout()
+        grid.setSpacing(12)
 
-        return value, bar
+        self.add_action(
+            grid, 0, 0,
+            "◉  CHECK DEFENDER",
+            self.check_security
+        )
 
-    # =====================================
-    # ACTION BUTTONS
-    # =====================================
+        self.add_action(
+            grid, 0, 1,
+            "↻  UPDATE DEFENDER",
+            self.update_security,
+            primary=True
+        )
+
+        self.add_action(
+            grid, 1, 0,
+            "▣  WINDOWS SECURITY",
+            self.open_security
+        )
+
+        self.add_action(
+            grid, 1, 1,
+            "⌕  SCAN A FOLDER",
+            self.scan
+        )
+
+        self.add_action(
+            grid, 2, 0,
+            "▤  SYSTEM MONITOR",
+            self.monitor
+        )
+
+        self.add_action(
+            grid, 2, 1,
+            "✦  ABOUT SPIDER",
+            self.show_promo
+        )
+
+        layout.addLayout(grid)
 
     def add_action(
-        self, layout, text, function,
-        row, column, primary=False
+        self, grid, row, column,
+        title, callback, primary=False
     ):
 
-        button = QPushButton(text)
+        button = QPushButton(title)
         button.setMinimumHeight(48)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
 
         if primary:
-            button.setObjectName("PrimaryButton")
+            button.setObjectName("Primary")
 
-        button.clicked.connect(function)
+        button.clicked.connect(callback)
+        grid.addWidget(button, row, column)
 
-        layout.addWidget(button, row, column)
+    # ---------------------------------
+    # Activity log
+    # ---------------------------------
 
-    # =====================================
-    # PROMO PAGE
-    # =====================================
+    def create_activity_panel(self, layout):
 
-    def show_promo(self):
+        panel = QFrame()
+        panel.setObjectName("Panel")
 
-        self.log("Opening developer showcase.")
+        box = QVBoxLayout(panel)
+        box.setContentsMargins(18, 15, 18, 15)
 
-        page = PromoPage(self)
-        page.exec()
+        title = QLabel("ACTIVITY LOG")
+        title.setStyleSheet("""
+            color: #ff3948;
+            font-size: 15px;
+            font-weight: bold;
+        """)
 
-        self.log("Developer showcase closed.")
+        self.activity_log = QLabel(
+            "Waiting for activity..."
+        )
+        self.activity_log.setAlignment(
+            Qt.AlignmentFlag.AlignTop |
+            Qt.AlignmentFlag.AlignLeft
+        )
+        self.activity_log.setWordWrap(True)
+        self.activity_log.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.activity_log.setStyleSheet("""
+            color: #aeb0bb;
+            background: #090a10;
+            border-radius: 8px;
+            padding: 12px;
+        """)
 
-    # =====================================
-    # ACTIVITY LOG
-    # =====================================
+        box.addWidget(title)
+        box.addWidget(self.activity_log)
+
+        layout.addWidget(panel)
 
     def log(self, message):
 
-        if not hasattr(self, "activity_log"):
-            return
+        from datetime import datetime
 
-        self.activity_log.append(
-            f"[SPIDER] {message}"
+        timestamp = datetime.now().strftime("%H:%M:%S")
+
+        old_text = self.activity_log.text()
+
+        if old_text == "Waiting for activity...":
+            old_text = ""
+
+        lines = [
+            line for line in old_text.split("\n")
+            if line.strip()
+        ]
+
+        lines.append(f"[{timestamp}]  {message}")
+
+        self.activity_log.setText(
+            "\n".join(lines[-12:])
         )
 
-    # =====================================
-    # ANTIVIRUS
-    # =====================================
+    # ---------------------------------
+    # System monitoring
+    # ---------------------------------
+
+    def start_monitoring(self):
+
+        self.monitor_timer = QTimer(self)
+        self.monitor_timer.timeout.connect(
+            self.update_metrics
+        )
+        self.monitor_timer.start(3000)
+
+        self.update_metrics()
+
+    def update_metrics(self):
+
+        try:
+            status = get_system_status()
+
+            if not isinstance(status, dict):
+                status = {}
+
+            cpu = status.get(
+                "cpu", psutil.cpu_percent()
+            )
+
+            ram = status.get(
+                "ram", psutil.virtual_memory().percent
+            )
+
+            disk = status.get(
+                "disk", psutil.disk_usage(
+                    os.path.abspath(os.sep)
+                ).percent
+            )
+
+            self.metric_cpu.findChild(
+                QLabel, None
+            )
+
+            self.set_metric_value(
+                self.metric_cpu, cpu
+            )
+
+            self.set_metric_value(
+                self.metric_ram, ram
+            )
+
+            self.set_metric_value(
+                self.metric_disk, disk
+            )
+
+        except Exception as error:
+            self.log(f"Monitor error: {error}")
+
+    def set_metric_value(self, panel, value):
+
+        labels = panel.findChildren(QLabel)
+
+        if len(labels) >= 2:
+            try:
+                number = float(value)
+                labels[1].setText(f"{number:.1f}%")
+            except (ValueError, TypeError):
+                labels[1].setText(str(value))
+
+    def monitor(self):
+
+        self.update_metrics()
+        self.log("System monitoring refreshed.")
+
+    # ---------------------------------
+    # Windows Defender
+    # ---------------------------------
 
     def check_security(self):
 
-        self.status.setText("CHECKING WINDOWS DEFENDER...")
-        self.log("Checking Microsoft Defender status.")
+        self.log("Checking Windows Defender status...")
 
         try:
-            data = check_antivirus()
+            result = check_antivirus()
 
-            if not data:
-                self.status.setText("SECURITY STATUS: UNKNOWN")
-                self.log("Could not read Defender status.")
-                return
-
-            enabled = data.get("AntivirusEnabled")
-            realtime = data.get("RealTimeProtectionEnabled")
-            updated = data.get("AntivirusSignatureLastUpdated")
-
-            protected = bool(enabled and realtime)
-
-            state = (
-                "PROTECTED"
-                if protected
-                else "WARNING - CHECK WINDOWS SECURITY"
+            self.show_result(
+                "Windows Defender Status",
+                result
             )
 
-            self.status.setText(
-                f"{state}\n"
-                f"Antivirus: {enabled}\n"
-                f"Real-time protection: {realtime}\n"
-                f"Last update: {updated}"
-            )
-
-            self.log(f"Antivirus enabled: {enabled}")
-            self.log(f"Real-time protection: {realtime}")
+            self.log("Defender status check completed.")
 
         except Exception as error:
-
-            self.status.setText("ANTIVIRUS CHECK FAILED")
-            self.log(f"Error: {error}")
-
-    # =====================================
-    # UPDATE DEFENDER
-    # =====================================
+            self.show_error(
+                "Defender status check failed",
+                error
+            )
 
     def update_security(self):
 
         answer = QMessageBox.question(
             self,
-            "SPIDER SECURITY",
-            "Allow SPIDER to request Microsoft Defender updates?",
-            QMessageBox.Yes | QMessageBox.No
+            "Confirm Defender Update",
+            "Do you want to request a Windows Defender "
+            "security intelligence update?",
+            QMessageBox.StandardButton.Yes |
+            QMessageBox.StandardButton.No
         )
 
-        if answer != QMessageBox.Yes:
-            self.log("Defender update cancelled by user.")
+        if answer != QMessageBox.StandardButton.Yes:
             return
 
-        self.status.setText("REQUESTING DEFENDER UPDATE...")
-        self.log("Defender update requested.")
+        self.log("Defender update requested...")
 
         try:
             result = update_defender()
 
-            if result:
-                self.status.setText(
-                    "UPDATE COMMAND COMPLETED\n"
-                    "Refresh status to verify."
-                )
+            self.show_result(
+                "Defender Update",
+                result
+            )
 
-                self.log("Update command completed.")
-
-            else:
-                self.status.setText(
-                    "UPDATE FAILED - CHECK WINDOWS SECURITY"
-                )
-
-                self.log("Update command failed.")
+            self.log("Defender update command finished.")
 
         except Exception as error:
-
-            self.status.setText("UPDATE ERROR")
-            self.log(f"Update error: {error}")
-
-    # =====================================
-    # WINDOWS SECURITY
-    # =====================================
+            self.show_error(
+                "Defender update failed",
+                error
+            )
 
     def open_security(self):
 
         try:
-
-            if open_windows_security():
-
-                self.status.setText("WINDOWS SECURITY OPENED")
-                self.log("Windows Security opened.")
-
-            else:
-
-                self.status.setText(
-                    "COULD NOT OPEN WINDOWS SECURITY"
-                )
-
-                self.log("Could not open Windows Security.")
+            open_windows_security()
+            self.log("Windows Security opened.")
 
         except Exception as error:
-
-            self.log(f"Windows Security error: {error}")
-
-    # =====================================
-    # SYSTEM MONITOR
-    # =====================================
-
-    def monitor(self):
-
-        try:
-
-            data = get_system_status()
-
-            cpu = max(0, min(100, int(data["cpu"])))
-            ram = max(0, min(100, int(data["ram"])))
-            disk = max(0, min(100, int(data["disk"])))
-
-            self.cpu_value.setText(f"{cpu}%")
-            self.ram_value.setText(f"{ram}%")
-            self.disk_value.setText(f"{disk}%")
-
-            self.cpu_bar.setValue(cpu)
-            self.ram_bar.setValue(ram)
-            self.disk_bar.setValue(disk)
-
-            self.connection_label.setText("● SYSTEM ONLINE")
-            self.connection_label.setStyleSheet(
-                "color:#35d68a;font-weight:bold;"
+            self.show_error(
+                "Cannot open Windows Security",
+                error
             )
 
-        except Exception as error:
-
-            self.connection_label.setText("● MONITOR ERROR")
-            self.connection_label.setStyleSheet(
-                "color:#ff3545;font-weight:bold;"
-            )
-
-            self.log(f"Monitor error: {error}")
-
-    # =====================================
-    # FOLDER SCANNER
-    # =====================================
+    # ---------------------------------
+    # Folder scanner
+    # ---------------------------------
 
     def scan(self):
 
         folder = QFileDialog.getExistingDirectory(
             self,
-            "Select Folder To Scan"
+            "Select folder to scan",
+            os.path.expanduser("~")
         )
 
         if not folder:
             return
 
-        self.status.setText("SCANNING SELECTED FOLDER...")
-        self.log(f"Folder scan started: {folder}")
+        self.log(f"Folder scan requested: {folder}")
 
         try:
+            result = scan_folder(folder)
 
-            results = scan_folder(folder)
-
-            QMessageBox.information(
-                self,
-                "SPIDER SCAN",
-                f"Scanned files: {len(results)}\n"
-                "SHA-256 hashes calculated.\n"
-                "No files were deleted."
+            self.show_result(
+                "Folder Scan Result",
+                result
             )
 
-            self.status.setText(
-                f"SCAN COMPLETED\nFiles scanned: {len(results)}"
-            )
-
-            self.log(
-                f"Scan completed. Files: {len(results)}"
-            )
+            self.log("Folder scan finished.")
 
         except Exception as error:
-
-            self.status.setText("SCAN FAILED")
-            self.log(f"Scan error: {error}")
-
-            QMessageBox.warning(
-                self,
-                "SPIDER SCAN ERROR",
-                str(error)
+            self.show_error(
+                "Folder scan failed",
+                error
             )
+
+    # ---------------------------------
+    # Promo page
+    # ---------------------------------
+
+    def show_promo(self):
+
+        if PromoPage is None:
+            QMessageBox.information(
+                self,
+                "SPIDER PROJECT",
+                "Promo page is not installed yet."
+            )
+            return
+
+        try:
+            page = PromoPage(self)
+            page.exec()
+
+        except Exception as error:
+            self.show_error(
+                "Cannot open promo page",
+                error
+            )
+
+    # ---------------------------------
+    # Result dialogs
+    # ---------------------------------
+
+    def show_result(self, title, result):
+
+        if isinstance(result, dict):
+            message = "\n".join(
+                f"{key}: {value}"
+                for key, value in result.items()
+            )
+        elif isinstance(result, (list, tuple)):
+            message = "\n".join(
+                str(item) for item in result
+            )
+        else:
+            message = str(result)
+
+        QMessageBox.information(
+            self,
+            title,
+            message or "No information returned."
+        )
+
+    def show_error(self, title, error):
+
+        self.log(f"ERROR: {error}")
+
+        QMessageBox.critical(
+            self,
+            title,
+            str(error)
+        )
+
+    # ---------------------------------
+    # Minimize to system tray
+    # ---------------------------------
+
+    def changeEvent(self, event):
+
+        super().changeEvent(event)
+
+        if event.type() == QEvent.Type.WindowStateChange:
+
+            if self.isMinimized():
+                self.hide()
+
+    def closeEvent(self, event):
+
+        # Close hides the window.
+        # Full exit is handled from the tray menu.
+        event.ignore()
+        self.hide()
