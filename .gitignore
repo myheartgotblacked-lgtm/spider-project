@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/
+spider_activity.jsonl
+spider_activity.jsonl.1
+*.spq

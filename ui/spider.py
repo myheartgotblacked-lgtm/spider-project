@@ -1,3 +1,4 @@
+"""Animated spider mascot for the overview page.  Author: Arian (ArianIsHere)"""
 
 import math
 import random
@@ -17,11 +18,9 @@ class Spider(QWidget):
         super().__init__(parent)
 
         self.setMinimumSize(180, 180)
-        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
 
         self.start_time = time.perf_counter()
-        self.frame_count = 0
-        self.fps = 0
 
         self.particles = []
 
@@ -36,20 +35,14 @@ class Spider(QWidget):
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.animate)
-        self.timer.start(16)
+        self.timer.start(30)
 
     def animate(self):
-        self.frame_count += 1
-
-        now = time.perf_counter()
-
-        if now - self.start_time >= 1:
-            self.fps = self.frame_count
-            self.frame_count = 0
-            self.start_time = now
-
+        # Skip work while the overview page is not on screen.
+        if not self.isVisible():
+            return
         for particle in self.particles:
-            particle["y"] -= particle["speed"] / 60
+            particle["y"] -= particle["speed"] / 33
 
             if particle["y"] < 0:
                 particle["y"] = 1
@@ -66,7 +59,7 @@ class Spider(QWidget):
             1, QColor(color.red(), color.green(), color.blue(), 0)
         )
 
-        painter.setPen(Qt.NoPen)
+        painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(gradient))
         painter.drawEllipse(
             QPointF(x, y), radius, radius
@@ -75,7 +68,7 @@ class Spider(QWidget):
     def paintEvent(self, event):
 
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         w = self.width()
         h = self.height()
@@ -83,14 +76,13 @@ class Spider(QWidget):
         t = time.perf_counter() - self.start_time
 
         red = QColor("#ff263b")
-        dark_red = QColor("#790b18")
 
         # Floating particles
         for p in self.particles:
             x = p["x"] * w
             y = p["y"] * h
 
-            painter.setPen(Qt.NoPen)
+            painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(
                 QColor(255, 35, 55, p["alpha"])
             )
@@ -100,9 +92,34 @@ class Spider(QWidget):
                 p["size"]
             )
 
+        # Rotating scan arc
+        painter.save()
+        painter.setPen(QPen(QColor(255, 62, 88, 120), 2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        sweep = (t * 120) % 360
+        radius = min(w, h) * 0.42
+        rect_x, rect_y = w / 2 - radius, h * 0.49 - radius
+        painter.drawArc(int(rect_x), int(rect_y), int(radius * 2), int(radius * 2), int(sweep * 16), 70 * 16)
+        painter.drawArc(int(rect_x), int(rect_y), int(radius * 2), int(radius * 2), int((sweep + 180) * 16), 70 * 16)
+        painter.restore()
+
         # Spider suspension thread
         center_x = w / 2
         spider_y = h * 0.49 + math.sin(t * 2.2) * 7
+
+        # Faint orbital web behind the spider
+        painter.save()
+        painter.translate(center_x, spider_y)
+        painter.setPen(QPen(QColor(150, 28, 48, 48), 1))
+        for ring in (58, 76, 94):
+            painter.drawEllipse(QPointF(0, 0), ring, ring * 0.72)
+        for angle in range(0, 360, 30):
+            radians = math.radians(angle)
+            painter.drawLine(
+                QPointF(math.cos(radians) * 42, math.sin(radians) * 30),
+                QPointF(math.cos(radians) * 104, math.sin(radians) * 75)
+            )
+        painter.restore()
 
         painter.setPen(
             QPen(QColor(160, 160, 170, 140), 1.2)
@@ -119,7 +136,7 @@ class Spider(QWidget):
         )
 
         # Spider shadow
-        painter.setPen(Qt.NoPen)
+        painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor("#08080b"))
         painter.drawEllipse(
             QPointF(center_x, spider_y + 3),
@@ -127,7 +144,7 @@ class Spider(QWidget):
         )
 
         # Spider legs
-        painter.setBrush(Qt.NoBrush)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
 
         for side in (-1, 1):
             for i in range(4):
@@ -155,8 +172,8 @@ class Spider(QWidget):
 
                 painter.setPen(
                     QPen(QColor("#a50d20"), 4,
-                         Qt.SolidLine, Qt.RoundCap,
-                         Qt.RoundJoin)
+                         Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                         Qt.PenJoinStyle.RoundJoin)
                 )
                 painter.drawPath(path)
 
@@ -165,17 +182,18 @@ class Spider(QWidget):
                 )
                 painter.drawPath(path)
 
-        # Abdomen
-        painter.setPen(
-            QPen(QColor("#ff4050"), 2)
+        # Abdomen with a subtle metallic highlight
+        painter.setPen(QPen(QColor("#ff5265"), 2))
+        abdomen_gradient = QRadialGradient(
+            QPointF(center_x - 7, spider_y + 7), 38
         )
-        painter.setBrush(
-            QBrush(QColor("#350810"))
-        )
-        painter.drawEllipse(
-            QPointF(center_x, spider_y + 15),
-            22, 27
-        )
+        abdomen_gradient.setColorAt(0, QColor("#a51b32"))
+        abdomen_gradient.setColorAt(0.55, QColor("#420b17"))
+        abdomen_gradient.setColorAt(1, QColor("#12070c"))
+        painter.setBrush(QBrush(abdomen_gradient))
+        painter.drawEllipse(QPointF(center_x, spider_y + 15), 22, 27)
+        painter.setPen(QPen(QColor(255, 95, 112, 150), 1.2))
+        painter.drawArc(int(center_x - 13), int(spider_y + 3), 26, 34, 25 * 16, 115 * 16)
 
         # Thorax
         painter.setPen(
@@ -199,7 +217,7 @@ class Spider(QWidget):
                 painter, x, y, 13, red
             )
 
-            painter.setPen(Qt.NoPen)
+            painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor("#ff263b"))
             painter.drawEllipse(
                 QPointF(x, y), 3.8, 3.8

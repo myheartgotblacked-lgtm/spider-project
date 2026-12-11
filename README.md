@@ -1,170 +1,150 @@
-# 🕷️ SPIDER PROJECT 2.0
-### Advanced Desktop System Security Dashboard
+# 🕷️ SPIDER PROJECT — v4.0.0 "Venom Shield"
+### Advanced Desktop Security Center for Windows
 
-SPIDER PROJECT is a modern Windows desktop application built with **Python** and **PySide6**, featuring a futuristic black-and-red interface.
+**Created by Arian (ArianIsHere)**
 
-It provides a central dashboard for system monitoring, Windows Defender status, firewall information, folder inspection, and activity logging.
+SPIDER PROJECT is a Windows security center built with **Python** and **PySide6**, with a futuristic black-and-red interface. It works *with* Microsoft Defender — controlling scans, updates and threats — and adds its own **Smart Scan** heuristic engine, a **quarantine**, a **Downloads Guard** and a read-only **system audit**.
 
-## ✨ Features
+## ✨ What's new in 4.0.0
 
-- 🕷️ Animated Spider Interface
-- 🔴 Modern Black & Red Dashboard
-- 🚀 Animated Startup Screen
-- 📊 Live CPU, RAM, and Disk Monitoring
-- 🛡️ Microsoft Defender Status
-- 🔄 Defender Security Intelligence Update
-- 🔍 Quick Scan and Full Scan (with user confirmation)
-- 🧱 Windows Firewall Profile Status
-- 📁 Folder Inspection
-- 🔐 SHA-256 File Hash Calculation
-- 📋 Security Threat History
-- 📝 Activity Log
-- ⚙️ Settings and Dashboard Navigation
-- 🖥️ Windows System Tray Integration
-- 🔗 Windows Security Launcher
+### 🛡️ Antivirus features
+- **Smart Scan engine** — SPIDER's own heuristic analyser. Detects:
+  - fake double extensions (`invoice.pdf.exe`)
+  - hidden right-to-left (RTLO) characters in file names
+  - Windows programs disguised as PDFs, images or documents
+  - packed / encrypted executables (entropy + UPX detection)
+  - dangerous script behaviour: encoded/hidden PowerShell, downloaders, shadow-copy deletion, disabling Defender, adding exclusions, startup persistence, certutil abuse…
+  - fake system process names outside `System32`
+  - files whose SHA-256 is in **your own blocklist**
+- **Risk levels** — Clean, Low, Suspicious, High, Critical with a 0–100 score and the reasons behind it
+- **SPIDER Quarantine** — isolate files (encoded so they can't run), restore or delete permanently
+- **Downloads Guard** — every new file in Downloads is analysed automatically, with tray alerts
+- **Defender custom scan** for any file or folder, plus quick, full and **offline (boot-time) scan**
+- **Threat Center** — threat names, severity, status, affected files, and *Remove active threats*
+- **Defender exclusions audit** — shows what Defender has been told to ignore (a favourite malware trick)
+- **System Audit** — startup programs, suspicious processes and listening network ports
+- **Digital signature check** for any scanned file
+- **Security Score** (0–100) with a list of what to fix
+- **Export report** as HTML or JSON
+
+### 🎨 Interface
+- Animated security-score gauge, live sparkline charts for CPU / RAM / disk / network
+- Protection status chips, toast notifications, real page fade transitions
+- New splash screen with loading steps (click to skip)
+- Tables with colour-coded risk, sorting and detail view
+
+### 🐞 Bug fixes
+- Version mismatch — the CMD launcher and the log said **2.0** while the app said 3.1.0. The version now lives only in `core/version.py`
+- Quick/Full scans timed out after 3 minutes and were reported as failed
+- CPU always showed 0% on the first refresh
+- Persian / non-English paths were garbled in PowerShell output
+- Real PowerShell error messages were hidden
+- Defender dates displayed as raw `/Date(...)/`
+- A second launch created a second tray icon — SPIDER is now single-instance
+- Closing during a task could crash with *QThread destroyed while running*
+- The app became unreachable when the system tray was unavailable
+- The launcher re-installed dependencies on every start (and failed offline)
+- Console windows flashed when Defender commands ran
+- The log file grew forever — it now rotates at 1 MB
+- Compiled `__pycache__` files and the personal log were committed to the repository
+
+## 💻 Command line (CMD)
+
+Open CMD inside the project folder:
+
+```bat
+spider --version
+spider --about
+spider --status
+spider --scan "%USERPROFILE%\Downloads"
+spider --scan "D:\folder" --json
+spider --defender-scan quick
+spider --minimized
+```
+
+`spider.cmd` is a shortcut for `python main.py`, so `python main.py --version` works the same way.
+`--scan` returns exit code **1** when a High/Critical file is found — handy for scripts.
 
 ## 🖥️ Requirements
 
-- Windows 10 or Windows 11
+- Windows 10 or Windows 11 with Microsoft Defender
 - Python 3.10 or newer
-- pip
-- Internet connection for installing dependencies
+- `PySide6`, `psutil` (installed automatically by the launcher)
+
+> Showing Defender exclusions and all listening ports needs **Run as administrator**.
 
 ## 📥 Installation
 
-### 1. Download the project
-
-Clone the repository:
-
 ```bash
 git clone https://github.com/myheartgotblacked-lgtm/spider-project.git
-```
-
-Or download the ZIP archive and extract it.
-
-### 2. Open the project folder
-
-```bash
 cd spider-project
-```
-
-### 3. Install dependencies
-
-```bash
 python -m pip install -r requirements.txt
-```
-
-### 4. Run the application
-
-```bash
 python main.py
 ```
 
-On Windows, you can also use:
+Or just double-click **`Run_SPIDER_PROJECT.bat`**.
 
-```text
-Run_SPIDER_PROJECT.bat
-```
-
-## 📂 Project Structure
+## 📂 Project structure
 
 ```text
 spider-project/
-│
-├── main.py
+├── main.py                  # entry point (GUI + CLI)
+├── Run_SPIDER_PROJECT.bat   # Windows launcher
+├── spider.cmd               # CMD shortcut
 ├── requirements.txt
-├── README.md
-│
 ├── core/
-│   ├── __init__.py
-│   ├── security.py
-│   ├── scanner.py
-│   ├── system_monitor.py
-│   └── logger.py
-│
+│   ├── version.py           # version, author, changelog (single source of truth)
+│   ├── cli.py               # command line mode
+│   ├── security.py          # Defender / firewall / threats / scans
+│   ├── scanner.py           # Smart Scan heuristic engine + blocklist
+│   ├── quarantine.py        # SPIDER quarantine
+│   ├── audit.py             # startup / processes / ports audit
+│   ├── report.py            # HTML / JSON reports
+│   ├── system_monitor.py    # CPU / RAM / disk / network
+│   ├── settings.py          # saved preferences
+│   ├── logger.py            # rotating activity log
+│   └── paths.py
 ├── ui/
-│   ├── __init__.py
-│   ├── dashboard.py
-│   ├── spider.py
+│   ├── dashboard.py         # main window
+│   ├── widgets.py           # gauge, sparklines, chips, toasts, background
+│   ├── theme.py             # colours + stylesheet
 │   ├── splash.py
+│   ├── spider.py
 │   └── promo.py
-│
-└── assets/
-    └── spider.png
+├── assets/spider.png
+└── data/                    # created at runtime (log, settings, quarantine, reports) - not committed
 ```
 
-*Some optional files may not be present in every distribution.*
-
-## 🧩 Dashboard Sections
+## 🧩 Dashboard sections
 
 | Section | Description |
 |---|---|
-| Overview | Main dashboard and system summary |
-| Defender Control | Defender status, updates, and scan requests |
-| File Inspector | Folder inspection and SHA-256 hashes |
-| System Monitor | CPU, RAM, and disk information |
-| Activity Log | Application activity records |
-| Settings | Application settings |
+| Overview | Security score, protection chips, live telemetry, quick actions |
+| Protection | Defender engine status, updates, quick / full / custom / offline scans, firewall |
+| Threat Center | Detected threats, remove active threats, exclusions audit |
+| Smart Scan | Heuristic file analysis with quarantine, blocklist and signature check |
+| Quarantine | Restore or permanently delete isolated files |
+| System Audit | Startup programs, suspicious processes, listening ports |
+| Monitor | CPU, memory, disk, network with live charts |
+| Activity Log | Filterable log, open or clear |
+| Settings | Downloads Guard, notifications, tray, animations, blocklist |
+| Updates & About | Version, CLI usage, release history |
 
-## 🔒 Security & Privacy
+## 🔒 Security & privacy
 
-SPIDER PROJECT is designed to work alongside Windows security features.
-
-- It does not disable or destroy Microsoft Defender.
-- It does not bypass Windows security protections.
-- File inspection calculates SHA-256 hashes.
-- The scanner does not automatically delete files.
-- Security operations require user confirmation.
-- Some Windows security information may require appropriate permissions.
-
-SPIDER PROJECT is a system dashboard and inspection utility, not a replacement for professional antivirus software.
-
-## 🛠️ Troubleshooting
-
-### ModuleNotFoundError
-
-Install the dependencies again:
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### Python is not recognized
-
-Install Python and enable **Add Python to PATH** during installation.
-
-### Defender information is unavailable
-
-Make sure Microsoft Defender and Windows Security are available and functioning correctly.
-
-### Application does not launch
-
-Run the application from CMD:
-
-```bash
-python main.py
-```
-
-Check the displayed traceback for the exact error.
-
-### Missing project files
-
-Make sure the downloaded archive was fully extracted and that `main.py`, `core/`, and `ui/` are in the correct locations.
+- SPIDER **never** disables Defender, never adds exclusions and never changes firewall rules.
+- Every action that changes something (scans, removal, quarantine, restore) asks for confirmation.
+- Smart Scan is a heuristic helper, not a replacement for Microsoft Defender — use both together.
+- Everything stays on your PC; nothing is uploaded.
 
 ## 👨‍💻 Developer
 
-**ARIAN — ArianIsHere**
+**Arian — ArianIsHere**
 
 GitHub: https://github.com/myheartgotblacked-lgtm
-
 Repository: https://github.com/myheartgotblacked-lgtm/spider-project
-
-## ⭐ Support
-
-If you like SPIDER PROJECT, consider starring the repository and sharing your feedback.
 
 ---
 
-**SPIDER PROJECT 2.0 — YOUR DIGITAL SYSTEM GUARDIAN.**
-
-Developed with Python & PySide6.
+**SPIDER PROJECT — YOUR DIGITAL SYSTEM GUARDIAN.**
+Designed & developed by Arian with Python & PySide6.
